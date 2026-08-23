@@ -184,3 +184,17 @@
 		frappe.router.on("change", injectButton);
 	}
 })();
+
+// تنقيل desk من أزرار ألاء (goto) — الرسالة من iframe نفس الأصل حصرًا،
+// والمسار محصور بمحارف آمنة قبل التمرير لـfrappe.set_route
+window.addEventListener("message", function (e) {
+	if (e.origin !== window.location.origin) return;
+	var d = e.data;
+	if (!d || d.type !== "alaa_goto" || typeof d.route !== "string") return;
+	if (!/^[A-Za-z0-9\-\/_%. ]{1,120}$/.test(d.route)) return;
+	if (window.frappe && frappe.set_route) {
+		frappe.set_route.apply(null, d.route.split("/"));
+	} else {
+		window.location.href = "/app/" + d.route;
+	}
+});
