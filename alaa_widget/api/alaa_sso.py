@@ -31,10 +31,14 @@ def get_login_link():
 	if not secret:
 		frappe.throw("alaa_sso_secret غير مضبوط في site_config.json")
 
+	# الـsite جوّه التوقيع لا باراميتر URL منفصل — لما كان برّه، حامل توكن
+	# صادر من موقعه كان يقدر يبدّل الباراميتر باسم موقع مستأجر آخر وينتحل
+	# عميله في ألاء. باراميتر &site= باقي في الرابط للعرض فقط، وألاء لا
+	# تعتمد عليه في أي قرار جلسة.
+	site = frappe.local.site
 	expiry = int(time.time()) + TOKEN_TTL_SECONDS
-	payload = f"{email}|{expiry}"
+	payload = f"{email}|{expiry}|{site}"
 	signature = hmac.new(secret.encode(), payload.encode(), hashlib.sha256).hexdigest()
 	token = base64.urlsafe_b64encode(payload.encode()).decode().rstrip("=") + "." + signature
 
-	site = frappe.local.site
 	return {"url": f"/alaa/api/auth/sso?token={token}&site={site}"}
